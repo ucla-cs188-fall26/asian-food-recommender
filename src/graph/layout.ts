@@ -11,11 +11,17 @@ export const NODE_HEIGHT = 270
 /** In the stacked layout, how far each level is indented and spaced. */
 export const STACK_INDENT = 28
 export const STACK_GAP = 28
+/**
+ * Tree layout gaps. The column gap leaves room for a change label (such as
+ * "Add boston bibb lettuce") beside the card each edge enters.
+ */
+export const COLUMN_GAP = 200
+export const ROW_GAP = 48
 
 /** Side-by-side tree for wide screens, laid out by dagre. */
 function treeLayout(graph: GraphState): Positions {
   const g = new dagre.graphlib.Graph()
-  g.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 90 })
+  g.setGraph({ rankdir: 'LR', nodesep: ROW_GAP, ranksep: COLUMN_GAP })
   g.setDefaultEdgeLabel(() => ({}))
   for (const id of Object.keys(graph.nodes)) {
     g.setNode(id, { width: NODE_WIDTH, height: NODE_HEIGHT })

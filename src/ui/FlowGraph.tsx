@@ -12,6 +12,7 @@ import type { Recipe } from '../domain/types'
 import type { GraphState } from '../graph/graphState'
 import { layoutGraph, layoutSize } from '../graph/layout'
 import type { Direction } from '../graph/layout'
+import { ChangeEdge } from './ChangeEdge'
 import { ScenarioNode } from './ScenarioNode'
 import type { ScenarioFlowNode } from './ScenarioNode'
 import { notice, smallButton } from './styles'
@@ -24,6 +25,7 @@ interface FlowGraphProps {
 }
 
 const nodeTypes = { scenario: ScenarioNode }
+const edgeTypes = { change: ChangeEdge }
 
 // React Flow styles edges through props, not class names, so these colours
 // repeat the `--color-*` tokens from index.css.
@@ -76,7 +78,8 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
     // Stacked cards already name their change in the heading, and a label
     // would not fit in the narrow gutter the edge runs through.
     label: stacked ? undefined : edge.label,
-    type: 'smoothstep',
+    // Tree: labels sit beside the card each edge enters. Stacked: plain steps.
+    type: stacked ? 'smoothstep' : 'change',
     markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR },
     style: { stroke: EDGE_COLOR, strokeWidth: 1.5 },
     labelStyle: { fill: EDGE_LABEL_COLOR, fontSize: 11, fontWeight: 600 },
@@ -156,6 +159,7 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodeClick={(_, node) => onSelect(node.id)}
         onNodeDoubleClick={(_, node) => onExpand(node.id)}
         fitView
