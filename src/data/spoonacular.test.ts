@@ -3,6 +3,7 @@ import {
   clearSessionCache,
   fetchCuisine,
   loadRecipes,
+  recipeLink,
   SpoonacularError,
   toRecipe,
 } from './spoonacular'
@@ -52,6 +53,27 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 beforeEach(() => clearSessionCache())
+
+test('recipeLink keeps a real original source', () => {
+  expect(recipeLink(sample())).toBe('https://example.com/tofu')
+})
+
+test('recipeLink gives no link when the source address is broken', () => {
+  const broken = sample({
+    sourceUrl: 'http://spoonacular.com/-1392749060815',
+    spoonacularSourceUrl: 'https://spoonacular.com/test-tofu-stir-fry-1',
+  })
+  expect(recipeLink(broken)).toBeUndefined()
+  expect(toRecipe(broken, 'Chinese')!.sourceUrl).toBeUndefined()
+  expect(recipeLink(sample({ sourceUrl: 'not a url' }))).toBeUndefined()
+})
+
+test('recipeLink gives no link when there is no original website', () => {
+  const page = 'https://spoonacular.com/test-tofu-stir-fry-1'
+  expect(recipeLink(sample({ sourceUrl: undefined, spoonacularSourceUrl: page }))).toBeUndefined()
+  expect(recipeLink(sample({ sourceUrl: page, spoonacularSourceUrl: page }))).toBeUndefined()
+  expect(recipeLink(sample({ sourceUrl: undefined, spoonacularSourceUrl: undefined }))).toBeUndefined()
+})
 
 test('toRecipe normalizes ingredients and separates pantry staples', () => {
   const recipe = toRecipe(sample(), 'Chinese')!

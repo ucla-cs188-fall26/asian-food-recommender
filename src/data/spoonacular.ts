@@ -56,6 +56,34 @@ function stepMinutes(length?: { number: number; unit: string }) {
   return /hour/i.test(length.unit) ? length.number * 60 : length.number
 }
 
+function isSpoonacularHost(hostname: string): boolean {
+  return hostname === 'spoonacular.com' || hostname.endsWith('.spoonacular.com')
+}
+
+/** A web address with a real page path, not an empty slug like "/-123". */
+function usableUrl(value?: string): URL | undefined {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined
+    if (/^\/-?\d*\/?$/.test(url.pathname)) return undefined
+    return url
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The recipe's original website, or undefined. Recipes without a real
+ * original page (no address, a broken one such as
+ * "http://spoonacular.com/-1392749060815", or only a Spoonacular page) get no
+ * link at all.
+ */
+export function recipeLink(raw: SpoonacularRecipe): string | undefined {
+  const source = usableUrl(raw.sourceUrl)
+  return source && !isSpoonacularHost(source.hostname) ? source.href : undefined
+}
+
 /** Dish types that are not something you would cook for a meal. */
 const NOT_A_MEAL = new Set([
   'dessert',
@@ -135,7 +163,7 @@ export function toRecipe(
     steps,
     imageUrl: raw.image,
     sourceName: raw.sourceName,
-    sourceUrl: raw.sourceUrl ?? raw.spoonacularSourceUrl,
+    sourceUrl: recipeLink(raw),
   }
 }
 
