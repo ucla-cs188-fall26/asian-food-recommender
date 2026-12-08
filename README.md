@@ -12,7 +12,6 @@ Select a scenario for ranked recipes, missing items, substitutions and steps.
 Prerequisites: Node.js 22 or later and npm.
 
 ```sh
-git checkout prototype
 npm install
 npm run dev
 ```
@@ -48,17 +47,20 @@ is cached in memory for the page session only. Reloading clears that cache.
    braised tofu recipe.
 4. Follow **Add potato**. Its scenario shows **Dubu Jorim (Braised Tofu with
    Egg and Potato)** as **Now ready**, showing the effect of one constraint.
-5. Select that scenario to read its ranking reasons, ingredient amounts and
-   cooking steps. Switch between **Beginner steps** and **Concise steps**.
-6. Use **Explore changes** on an unexplored node. Branches appear only when
+5. Click that card to read its ranking reasons, ingredient amounts and
+   cooking steps below the graph. Open **Ingredients & cooking steps** and
+   use the **Beginner | Concise** switch beside the steps.
+6. Press **Show next changes →** on an unexplored card. Branches appear only when
    they reveal a newly cookable recipe or a new top-three recipe. An empty
    result is valid; the small Korean collection can stop at this point.
 7. **Reset exploration** restores the original filters and first-level
    alternatives. Submitting different filters creates a fresh graph.
 
 The graph supports pan, zoom and fit-to-view controls, with at most 12
-scenarios and two changes below the start. Narrow screens use vertical
-layout. The selected scenario and readiness always have text labels.
+scenarios and two changes below the start. A short "How to explore" guide
+shows on first load, and opening a layer pans to the new branches. Cards with
+a recipe ready to cook are green. Narrow screens use a vertical layout. The
+selected scenario and readiness always have text labels as well as colour.
 
 ## Checks
 
@@ -80,6 +82,8 @@ browser checks still needed and the sample timing/heat review.
 
 - Live Spoonacular recipes stay in memory only. Never save responses,
   ingredient lists or instructions to files, fixtures or browser storage.
+- Recipes link only to their original website. A recipe with no usable
+  original source has no link.
 - Time is display-only, labelled **Listed time** inside recipe details.
   Spoonacular commonly supplies a placeholder of 45 minutes.
 - Difficulty is derived from ingredient and step counts, rather than supplied
@@ -99,6 +103,4 @@ browser checks still needed and the sample timing/heat review.
 ## Project
 
 React, TypeScript, Vite, Tailwind CSS, React Flow, dagre and Vitest.
-[AGENTS.md](AGENTS.md) contains project rules and [docs/PLAN.md](docs/PLAN.md)
-contains the task contracts. Work uses a separate branch and one commit per
-task, merged locally into `prototype` after checks. Nothing is pushed automatically.
+Work happens on `main`; run the checks above before each commit.
