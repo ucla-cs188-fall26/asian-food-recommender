@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { recipeKey } from '../data/bookmarks'
 import type { Evaluation } from '../domain/scoring'
+import { dropArticles } from '../domain/steps'
 import { DIFFICULTY_LABELS } from '../domain/types'
 import type { Recipe } from '../domain/types'
 import {
@@ -171,7 +172,7 @@ function RecipeCard({
           {recipe.steps.map((step) => (
             <li key={step.number} className="mb-2">
               {experience === 'experienced'
-                ? (step.brief ?? step.text)
+                ? (step.brief ?? dropArticles(step.text))
                 : step.text}
               {experience === 'beginner' && step.tools.length > 0 && (
                 <p className={hint}>Tools: {step.tools.join(', ')}</p>

@@ -1,4 +1,5 @@
 import { deriveDifficulty } from '../domain/difficulty'
+import { fixSentenceSpacing } from '../domain/steps'
 import { isStaple, toEquipment } from '../domain/kitchen'
 import { canonicalIngredients } from '../domain/ingredients'
 import { normalizeList, normalizeName } from '../domain/normalize'
@@ -127,7 +128,7 @@ export function toRecipe(
     .flatMap((section) => section.steps)
     .map((s, index) => ({
       number: index + 1,
-      text: s.step.trim(),
+      text: fixSentenceSpacing(s.step),
       tools: normalizeList((s.equipment ?? []).map((e) => e.name)),
       ingredients: canonicalIngredients((s.ingredients ?? []).map((i) => i.name)),
       minutes: stepMinutes(s.length),
