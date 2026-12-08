@@ -1,6 +1,6 @@
 # WOKSTAR 
 
-<img src="https://i.imgur.com/y8yfdoF.png" alt="Alt text" width="200" />
+<img src="https://i.imgur.com/y8yfdoF.png" alt="Wokstar logo" width="200" />
 
 Explore recipes through a graph of small changes to your kitchen constraints.
 Each edge adds exactly one ingredient or piece of equipment, or raises the
@@ -9,40 +9,66 @@ Select a scenario for ranked recipes, missing items, substitutions and steps.
 
 ## Run locally
 
-Prerequisites: Node.js 22 or later and npm.
+You need **Node.js 22.12 or later** (it includes npm). Check with `node -v`;
+if it is older or missing, install the LTS version from
+[nodejs.org](https://nodejs.org).
 
-```sh
-npm install
-npm run dev
-```
+1. Download the code and open its folder:
 
-Open the local URL Vite prints. The app starts with sample recipes and works
-without an API key. Choose cuisines, add the ingredients and equipment you
+   ```sh
+   git clone https://github.com/ucla-cs188-fall26/asian-food-recommender.git
+   cd asian-food-recommender
+   ```
+
+2. Install dependencies (takes about a minute the first time):
+
+   ```sh
+   npm install
+   ```
+
+3. Start the app:
+
+   ```sh
+   npm run dev
+   ```
+
+4. Open **http://localhost:5173** in a browser (or the URL printed in the
+   terminal, if that port is taken). Press `Ctrl+C` in the terminal to stop.
+
+**No API key or account is needed.** Without one, the app uses 20
+hand-written sample recipes across six cuisines, which is enough for the
+walkthrough below. Choose cuisines, add the ingredients and equipment you
 have, set a difficulty limit, and click **Find recipes**.
 
-### Optional live data
+### Optional: live recipe data
 
-Copy `.env.example` to `.env.local` and set:
+To load real recipes from Spoonacular, get a free key from the
+[Spoonacular API](https://spoonacular.com/food-api), copy `.env.example` to
+`.env.local` (`cp .env.example .env.local` on macOS/Linux,
+`copy .env.example .env.local` on Windows) and set:
 
 ```dotenv
 VITE_SPOONACULAR_API_KEY=your_key_here
 ```
 
-Get a key from the [Spoonacular API](https://spoonacular.com/food-api) and
-restart Vite after changing the environment file. `.env.local` is ignored;
-never commit it or log the key. When a key is configured, submitting filters
-loads live recipes; failures fall back to samples with a visible data notice.
-Without a key the app uses 20 hand-written samples across six cuisines.
+Restart `npm run dev` after changing the file. `.env.local` is ignored by
+git; never commit it or log the key. With a key, **Find recipes** loads live
+recipes; if that fails (for example, the daily quota is used up) the app falls
+back to the samples and shows a notice.
 
-The team's free-plan budget is 50 points per day; each cuisine load costs
-about 3. Start with one cuisine for a live check. Already loaded cuisine data
-is cached in memory for the page session only. Reloading clears that cache.
+A free key allows 50 points per day; each cuisine load costs about 3, so
+start with one cuisine. Loaded cuisines are cached in memory until the page
+is reloaded.
 
 ## Core scenario walkthrough
 
-1. Select **Korean** only.
-2. Set ingredients to **tofu, egg, soy sauce, garlic**, equipment to **stove**,
-   and maximum difficulty to **Easy**.
+Run this with the sample recipes (no API key); live data gives different
+results.
+
+1. Under **Cuisines**, tick **Korean** only (untick the others).
+2. Set ingredients to **tofu, egg, soy sauce, garlic** (type them separated by
+   commas and press **Add**), equipment to **stove**, and maximum difficulty
+   to **Easy**.
 3. Click **Find recipes**. The start scenario is missing potato for the
    braised tofu recipe.
 4. Follow **Add potato**. Its scenario shows **Dubu Jorim (Braised Tofu with
@@ -91,7 +117,8 @@ browser checks still needed and the sample timing/heat review.
 - Some cuisine catalogues are small (23 Korean and 28 Japanese recipes when
   the team checked). Live ingredient names can be noisy.
 - An empty equipment list means none was detected; equipment is not guessed.
-  Live recipes have no substitutions, optional ingredients or brief steps.
+  Live recipes have no substitutions or optional ingredients, and no
+  hand-written short steps: **Concise** drops "a", "an" and "the" instead.
 - Substitutions cover ingredient matching, but do not rewrite cooking steps.
   All samples were read for timing and heat; they have not been test-cooked.
   The review records specific follow-ups before the demo.
