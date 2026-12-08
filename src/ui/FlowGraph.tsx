@@ -10,7 +10,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import type { Recipe } from '../domain/types'
 import type { GraphState } from '../graph/graphState'
-import { layoutGraph, layoutSize } from '../graph/layout'
+import { layoutGraph, layoutSize, NODE_HEIGHT, NODE_WIDTH } from '../graph/layout'
 import type { Direction } from '../graph/layout'
 import { ChangeEdge } from './ChangeEdge'
 import { ScenarioNode } from './ScenarioNode'
@@ -87,11 +87,10 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
     labelBgPadding: [6, 4] as [number, number],
   }))
 
-  // Re-fit the view whenever the graph gains or loses nodes, flips direction,
-  // or its box changes size.
-  const { fitView } = useReactFlow()
+  // Re-fit the whole graph when it starts over, flips direction, or its box
+  // changes size.
+  const { fitView, fitBounds } = useReactFlow()
   const container = useRef<HTMLDivElement>(null)
-  const count = nodes.length
   const padding = stacked ? 0 : 0.12
   useEffect(() => {
     let frame = 0
@@ -108,7 +107,57 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [count, graph.rootId, direction, padding, fitView])
+  }, [graph.rootId, direction, padding, fitView])
+
+  // When a card opens a new layer, glide to that card and its new branches so
+  // the user sees where they came from.
+  // One "id, parent, x, y" line per node, so the effect below reruns only when
+  // nodes change and can read where the new ones were placed. Ids contain
+  // spaces and commas, so lines and fields use tabs and newlines.
+  const nodeKey = Object.values(graph.nodes)
+    .map((n) => {
+      const { x, y } = positions[n.id]
+      return [n.id, n.parentId ?? '', x, y].join('\t')
+    })
+    .join('\n')
+  const known = useRef<Set<string>>(null)
+  const { rootId } = graph
+  useEffect(() => {
+    const entries = nodeKey.split('\n').map((line) => {
+      const [id, parentId, x, y] = line.split('\t')
+      return { id, parentId, x: Number(x), y: Number(y) }
+    })
+    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    const previous = known.current
+    known.current = new Set(byId.keys())
+    const added = previous ? entries.filter((e) => !previous.has(e.id)) : []
+    // A fresh graph is fitted whole by the effect above.
+    if (!added.length || added.some((e) => e.id === rootId)) return
+    if (stacked) {
+      void fitView({ padding, maxZoom: 1, duration: 200 })
+      return
+    }
+    // New cards are not measured yet, so frame them from the layout instead
+    // of asking React Flow for their size.
+    const parent = byId.get(added[0].parentId)
+    const focus = parent ? [parent, ...added] : added
+    const left = Math.min(...focus.map((e) => e.x))
+    const top = Math.min(...focus.map((e) => e.y))
+    const right = Math.max(...focus.map((e) => e.x)) + NODE_WIDTH
+    const bottom = Math.max(...focus.map((e) => e.y)) + NODE_HEIGHT
+    const frame = requestAnimationFrame(() => {
+      void fitBounds(
+        { x: left, y: top, width: right - left, height: bottom - top },
+        { padding: 0.12, duration: 600 },
+      )
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [nodeKey, rootId, stacked, padding, fitView, fitBounds])
+
+  // A first-time guide over the graph, gone after the first card is used.
+  const [guideOpen, setGuideOpen] = useState(true)
+  const explored = Object.values(graph.nodes).some((n) => n.depth > 1)
+  const showGuide = guideOpen && !explored && graph.selectedId === graph.rootId
 
   // Stacked: the box takes the column's own shape, so the whole graph shows at
   // a readable size and the page scrolls through it. Tree: a fixed-height box
@@ -119,10 +168,10 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-[480px] text-xs leading-relaxed text-muted">
-          Begin at <strong className="text-moss">Your kitchen</strong>. Follow
-          a branch to see what one change unlocks. Select any card to see recipes
-          below.
+        <p className="max-w-[520px] text-[13px] leading-relaxed text-muted">
+          Each arrow is one change to your kitchen.{' '}
+          <strong className="text-go">Green cards</strong> have recipes you can
+          cook now.
         </p>
         <button
           type="button"
@@ -142,8 +191,8 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
       </div>
       <div
       ref={container}
-      className={`w-full overflow-hidden rounded-lg border border-line-soft bg-canvas ${
-        stacked ? '' : 'h-[590px]'
+      className={`relative w-full overflow-hidden rounded-lg border border-line-soft bg-canvas ${
+        stacked ? '' : 'h-[min(78vh,720px)] min-h-[520px]'
       }`}
       style={
         stacked
@@ -178,6 +227,27 @@ function GraphCanvas({ graph, recipes, onExpand, onSelect }: FlowGraphProps) {
         <Background color={GRID_COLOR} gap={20} size={1} />
         {!stacked && <Controls showInteractive={false} />}
       </ReactFlow>
+      {showGuide && (
+        <div
+          className="absolute right-3 bottom-3 z-10 max-w-[300px] rounded-lg border-2 border-ink bg-card p-3.5 text-[13px] leading-snug shadow-[3px_3px_0_#141414] motion-safe:animate-appear"
+          role="note"
+        >
+          <p className="mb-1.5 font-extrabold">How to explore</p>
+          <ol className="mb-2.5 list-decimal space-y-1 pl-4">
+            <li>Click a card to see its recipes below the graph.</li>
+            <li>
+              Press <strong>Show next changes →</strong> to go one change deeper.
+            </li>
+          </ol>
+          <button
+            type="button"
+            className={smallButton}
+            onClick={() => setGuideOpen(false)}
+          >
+            Got it
+          </button>
+        </div>
+      )}
       </div>
     </>
   )
@@ -195,10 +265,11 @@ export function FlowGraph(props: FlowGraphProps) {
       <ReactFlowProvider>
         <GraphCanvas {...props} />
       </ReactFlowProvider>
-      <p className="pt-2.5 text-[11px] text-muted">
-        Choose “Show next changes” on a card to explore further.
-        {!stacked && ' Scroll to zoom; drag to move the map.'}
-      </p>
+      {!stacked && (
+        <p className="pt-2.5 text-xs text-muted">
+          Scroll to zoom; drag to move the map.
+        </p>
+      )}
     </>
   )
 }

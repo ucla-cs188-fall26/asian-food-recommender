@@ -3,7 +3,7 @@ import { getRecipes } from './data/recipes'
 import type { RecipeLoad } from './data/recipes'
 import { SAMPLE_RECIPES } from './data/sampleRecipes'
 import { changeLabel } from './domain/branches'
-import { DEFAULT_FILTERS, summarizeFilters } from './domain/filters'
+import { DEFAULT_FILTERS } from './domain/filters'
 import type { FilterState } from './domain/filters'
 import { rank } from './domain/scoring'
 import {
@@ -201,14 +201,18 @@ export default function App() {
                 aria-label="Selected scenario recipes"
               >
                 <p
-                  className="mb-5 border-b border-line-soft pb-3.5 text-xs leading-[1.6] text-[#625d59] [overflow-wrap:anywhere]"
+                  className="mb-5 rounded-lg bg-sage px-3.5 py-2.5 text-[13px] leading-[1.6] [overflow-wrap:anywhere]"
                   aria-live="polite"
                 >
-                  Selected scenario:{' '}
-                  {graph.selectedId === graph.rootId
-                    ? 'Your kitchen (start)'
-                    : changeLabel(selected.change!)}{' '}
-                  · {summarizeFilters(selected.state)}
+                  <strong>
+                    Showing recipes for:{' '}
+                    {graph.selectedId === graph.rootId
+                      ? 'Your kitchen (start)'
+                      : changeLabel(selected.change!)}
+                  </strong>{' '}
+                  <span className="text-muted">
+                    · ↑ Click another card in the graph to compare.
+                  </span>
                 </p>
                 {storageUnavailable && (
                   <p className={notice}>

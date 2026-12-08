@@ -5,9 +5,12 @@ import type { GraphState } from './graphState'
 export type Direction = 'LR' | 'TB'
 export type Positions = Record<string, { x: number; y: number }>
 
-export const NODE_WIDTH = 300
-/** Tall enough for a card to show its top three recipes without scrolling. */
-export const NODE_HEIGHT = 270
+export const NODE_WIDTH = 330
+/**
+ * Tall enough for a card to show its top three recipes, at a readable text
+ * size, without scrolling.
+ */
+export const NODE_HEIGHT = 330
 /** In the stacked layout, how far each level is indented and spaced. */
 export const STACK_INDENT = 28
 export const STACK_GAP = 28

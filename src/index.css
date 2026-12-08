@@ -25,6 +25,23 @@
   --color-warn-bg: #fff1e9;
   --color-focus: #c51e2c;
   --color-brand: #ff3038;
+  /* "Ready to cook" signal, so readiness reads at a glance without text. */
+  --color-go: #1d6b38;
+  --color-go-bg: #e5f3e9;
+  --color-go-line: #4f9a68;
+
+  --animate-appear: appear 450ms ease-out both;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
@@ -102,6 +119,13 @@
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 3px 3px 0 #141414;
+}
+
+/* New branches fade in with the cards they lead to. */
+@media (prefers-reduced-motion: no-preference) {
+  .react-flow__edge {
+    animation: var(--animate-appear);
+  }
 }
 
 .react-flow__handle {

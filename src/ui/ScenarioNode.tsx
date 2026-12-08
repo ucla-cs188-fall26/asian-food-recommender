@@ -8,7 +8,7 @@ import type { Recipe } from '../domain/types'
 import type { GraphNode } from '../graph/graphState'
 import { NODE_HEIGHT, NODE_WIDTH, STACK_INDENT } from '../graph/layout'
 import type { Direction } from '../graph/layout'
-import { smallButton } from './styles'
+import { primaryButton } from './styles'
 
 export type ScenarioFlowNode = Node<
   {
@@ -21,7 +21,7 @@ export type ScenarioFlowNode = Node<
   'scenario'
 >
 
-const badge = 'rounded-[3px] px-[3px]'
+const badge = 'rounded px-1.5 py-px text-[11px] font-bold whitespace-nowrap'
 
 export function ScenarioNode({ data, selected }: NodeProps<ScenarioFlowNode>) {
   const { scenario, parent, recipes, direction, onExpand } = data
@@ -30,50 +30,48 @@ export function ScenarioNode({ data, selected }: NodeProps<ScenarioFlowNode>) {
   const parentTopIds = parent
     ? topRecipes(recipes, parent.state).map((e) => e.recipe.id)
     : []
-  const summary = summarizeFilters(scenario.state)
+  const readyCount = top.filter((e) => e.makeable).length
+  const ready = readyCount > 0
 
   return (
     <article
       className={[
-        'flex flex-col rounded-[9px] p-3 text-[11px] text-ink shadow-[0_3px_10px_#14141410]',
-        isRoot
-          ? 'border-2 border-[#c51e2c] bg-sage'
-          : 'border border-[#8a8581] bg-card',
-        selected ? 'outline-3 outline-offset-2 outline-moss' : '',
+        // Readiness is carried by colour so it reads before any text does.
+        'group flex cursor-pointer flex-col rounded-[10px] p-3.5 text-ink transition-[box-shadow,border-color] motion-safe:animate-appear',
+        'shadow-[0_3px_10px_#14141410] hover:shadow-[0_6px_18px_#14141426]',
+        isRoot ? 'border-[3px]' : 'border-2',
+        ready
+          ? 'border-go-line bg-card hover:border-go'
+          : 'border-line-strong bg-card hover:border-ink',
+        selected ? 'outline-4 outline-offset-3 outline-moss' : '',
       ].join(' ')}
       style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
+      title={summarizeFilters(scenario.state)}
     >
       {/* Edges always arrive at the left side of a card. */}
       {!isRoot && <Handle type="target" position={Position.Left} />}
 
-      {isRoot && (
-        <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-moss">
-          Start here
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-muted">
+          {isRoot ? 'Start here' : `Change ${scenario.depth}`}
         </p>
-      )}
-
-      <div className="flex items-start justify-between gap-[5px]">
-        <h3 className="truncate text-[13px] leading-[1.2] font-[750]">
-          {isRoot ? 'Your kitchen' : changeLabel(scenario.change!)}
-        </h3>
         {selected && (
-          <span className="text-[9px] font-bold text-moss">Selected</span>
+          <span className={`${badge} bg-moss text-card`}>Showing below</span>
         )}
       </div>
-      {/* Clamped so a long ingredient list cannot push recipes out of view. */}
-      <p
-        className="my-[5px] line-clamp-2 text-[9px] leading-[1.4] text-[#625d59]"
-        title={summary}
-      >
-        {summary}
-      </p>
-      {isRoot && (
-        <p className="mb-1 text-[10px] text-moss">
-          What you have now. Follow a branch to try one change.
-        </p>
-      )}
+      <h3 className="mt-0.5 truncate text-[17px] leading-tight font-[750]">
+        {isRoot ? 'Your kitchen' : changeLabel(scenario.change!)}
+      </h3>
 
-      <ul className="nodrag nowheel min-h-0 flex-1 overflow-y-auto">
+      <p
+        className={`mt-2 rounded-md px-2 py-1 text-[13px] font-bold ${
+          ready ? 'bg-go-bg text-go' : 'bg-ready-bg text-muted'
+        }`}
+      >
+        {ready ? `✓ ${readyCount} ready to cook` : 'Nothing ready yet'}
+      </p>
+
+      <ul className="nodrag nowheel mt-1.5 min-h-0 flex-1 overflow-y-auto">
         {top.map((e) => {
           const isNew = parent && !parentTopIds.includes(e.recipe.id)
           const nowReady =
@@ -81,58 +79,57 @@ export function ScenarioNode({ data, selected }: NodeProps<ScenarioFlowNode>) {
             e.makeable &&
             !evaluate(e.recipe, parent.state)?.makeable
           return (
-            <li key={e.recipe.id} className="border-t border-[#e4e1de] py-[5px]">
+            <li key={e.recipe.id} className="border-t border-line-soft py-1.5">
               <div
-                className="truncate text-[11px] leading-tight font-semibold"
+                className="truncate text-[14px] leading-tight font-semibold"
                 title={e.recipe.name}
               >
                 {e.recipe.name}
               </div>
-              <div className="mt-0.5 flex flex-wrap gap-1 text-[9px] text-[#625d59]">
-                {DIFFICULTY_LABELS[e.recipe.difficulty]} ·{' '}
-                <span className={e.makeable ? 'font-[750] text-ready' : ''}>
-                  {e.makeable
-                    ? 'Ready to cook'
-                    : `${e.changesNeeded} ${e.changesNeeded === 1 ? 'change' : 'changes'} away`}
-                </span>
-                {isNew && (
-                  <span className={`${badge} bg-[#ffe2e4] text-[#a51521]`}>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {nowReady ? (
+                  <span className={`${badge} bg-go text-card`}>Now ready</span>
+                ) : e.makeable ? (
+                  <span className={`${badge} bg-go-bg text-go`}>Ready</span>
+                ) : (
+                  <span className={`${badge} bg-ready-bg text-muted`}>
+                    {e.changesNeeded} {e.changesNeeded === 1 ? 'change' : 'changes'} away
+                  </span>
+                )}
+                {isNew && !nowReady && (
+                  <span className={`${badge} bg-sage-strong text-forest-dark`}>
                     New
                   </span>
                 )}
-                {nowReady && (
-                  <span
-                    className={`${badge} bg-ready-bg font-[750] text-ready`}
-                  >
-                    Now ready
-                  </span>
-                )}
+                <span className={`${badge} font-normal text-muted`}>
+                  {DIFFICULTY_LABELS[e.recipe.difficulty]}
+                </span>
               </div>
             </li>
           )
         })}
         {!top.length && (
-          <li className="border-t border-[#e4e1de] py-[5px]">
+          <li className="border-t border-line-soft py-1.5 text-[13px]">
             No recipes for these cuisines.
           </li>
         )}
       </ul>
 
-      <div className="border-t border-line-soft pt-[5px]">
+      <div className="pt-2">
         {scenario.expanded ? (
-          <p className="text-[9px] leading-tight text-[#625d59]">
-            {scenario.note ?? 'Changes shown'}
+          <p className="text-[12px] leading-tight text-muted">
+            {scenario.note ?? 'Next changes shown →'}
           </p>
         ) : (
           <button
-            className={`nodrag w-full ${smallButton}`}
+            className={`nodrag w-full ${primaryButton} py-2`}
             type="button"
             onClick={(event) => {
               event.stopPropagation()
               onExpand(scenario.id)
             }}
           >
-            Show next changes
+            Show next changes →
           </button>
         )}
       </div>

@@ -5,8 +5,7 @@ import { DIFFICULTY_LABELS } from '../domain/types'
 import type { Recipe } from '../domain/types'
 import {
   button,
-  choiceInput,
-  heading2,
+    heading2,
   hint,
   kicker,
   notice,
@@ -27,9 +26,39 @@ interface RecipeDetailsProps {
 const VISIBLE_BY_DEFAULT = 8
 const subheading = 'mt-3.5 mb-1.5 font-bold'
 
+/** Large two-part switch, placed beside the steps it changes. */
+function StepDetailToggle({
+  experience,
+  onChange,
+}: {
+  experience: Experience
+  onChange: (experience: Experience) => void
+}) {
+  return (
+    <div
+      className="inline-flex overflow-hidden rounded-lg border-2 border-ink text-[13px] font-bold"
+      role="group"
+      aria-label="Step detail level"
+    >
+      {(['beginner', 'experienced'] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={experience === value}
+          className="cursor-pointer px-3.5 py-2 transition-colors not-first:border-l-2 not-first:border-ink hover:bg-sage aria-pressed:bg-ink aria-pressed:text-card"
+          onClick={() => onChange(value)}
+        >
+          {value === 'beginner' ? 'Beginner' : 'Concise'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 interface RecipeCardProps {
   evaluation: Evaluation
   experience: Experience
+  onExperienceChange: (experience: Experience) => void
   saved: boolean
   onToggleBookmark: (recipe: Recipe) => void
 }
@@ -37,6 +66,7 @@ interface RecipeCardProps {
 function RecipeCard({
   evaluation,
   experience,
+  onExperienceChange,
   saved,
   onToggleBookmark,
 }: RecipeCardProps) {
@@ -95,7 +125,7 @@ function RecipeCard({
       </ul>
 
       <details className="mt-3.5 border-t border-line-soft pt-3 leading-[1.6]">
-        <summary className="cursor-pointer font-semibold">
+        <summary className="cursor-pointer text-[13px] font-bold text-moss">
           Ingredients & cooking steps
         </summary>
 
@@ -130,7 +160,13 @@ function RecipeCard({
           </p>
         ))}
 
-        <h4 className={subheading}>Cooking steps</h4>
+        <div className="mt-3.5 mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold">Cooking steps</h4>
+          <StepDetailToggle
+            experience={experience}
+            onChange={onExperienceChange}
+          />
+        </div>
         <ol className="my-2 list-decimal pl-[18px]">
           {recipe.steps.map((step) => (
             <li key={step.number} className="mb-2">
@@ -187,26 +223,6 @@ export function RecipeDetails({
             {savedView ? 'Bookmarked recipes' : 'Recipes in this scenario'}
           </h2>
         </div>
-        <fieldset className="flex shrink-0 gap-2.5">
-          <legend className="mb-[5px] text-[10px] text-[#625d59]">
-            Step detail
-          </legend>
-          {(['beginner', 'experienced'] as const).map((value) => (
-            <label
-              key={value}
-              className="flex items-center gap-[5px] text-[11px]"
-            >
-              <input
-                type="radio"
-                name="experience"
-                className={choiceInput}
-                checked={experience === value}
-                onChange={() => onExperienceChange(value)}
-              />
-              {value === 'beginner' ? 'Beginner steps' : 'Concise steps'}
-            </label>
-          ))}
-        </fieldset>
       </div>
 
       <p className={hint}>
@@ -229,6 +245,7 @@ export function RecipeDetails({
             key={recipeKey(evaluation.recipe)}
             evaluation={evaluation}
             experience={experience}
+            onExperienceChange={onExperienceChange}
             saved={savedKeys.has(recipeKey(evaluation.recipe))}
             onToggleBookmark={onToggleBookmark}
           />
